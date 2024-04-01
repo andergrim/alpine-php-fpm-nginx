@@ -37,9 +37,11 @@ cat /etc/php82/php-fpm.d/www.conf | envsubst "$(env | cut -d= -f1 | sed -e 's/^/
 mv "$tmpfile" /etc/php82/php-fpm.d/www.conf
 
 # Replace env vars from .env file in ssmtp conf file
-tmpfile=$(mktemp)
-source /var/www/html/.env && envsubst < /etc/ssmtp/ssmtp.conf > $tmpfile
-mv "$tmpfile" /etc/ssmtp/ssmtp.conf
+if [ -f "/var/www/html/.env" ]; then
+  tmpfile=$(mktemp)
+  source /var/www/html/.env && envsubst < /etc/ssmtp/ssmtp.conf > $tmpfile
+  mv "$tmpfile" /etc/ssmtp/ssmtp.conf
+fi
 
 
 echo "Starting startup scripts in /docker-entrypoint-init.d ..."
