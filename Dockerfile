@@ -35,6 +35,7 @@ RUN apk --no-cache add \
         runit \
         curl \
         python3 \
+        ssmtp \
 # Bring in gettext so we can get `envsubst`, then throw
 # the rest away. To do this, we need to install `gettext`
 # then move `envsubst` out of the way so `gettext` can
