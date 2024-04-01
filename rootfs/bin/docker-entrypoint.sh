@@ -38,17 +38,6 @@ tmpfile=$(mktemp)
 cat /etc/php82/php-fpm.d/www.conf | envsubst "$(env | cut -d= -f1 | sed -e 's/^/$/')" | tee "$tmpfile" > /dev/null
 mv "$tmpfile" /etc/php82/php-fpm.d/www.conf
 
-# Replace env vars from .env file in ssmtp conf file
-if [ -f "/var/www/html/.env" ]; then
-  echo >&2 "* Replace vars from .env in ssmtp configuration file"
-  tmpfile=$(mktemp)
-  source /var/www/html/.env && envsubst < /etc/ssmtp/ssmtp.conf > $tmpfile
-  mv "$tmpfile" /etc/ssmtp/ssmtp.conf
-else
-  echo >&2 "* No .env file found, not updating ssmtp conf"
-fi
-
-
 echo "Starting startup scripts in /docker-entrypoint-init.d ..."
 for script in $(find /docker-entrypoint-init.d/ -executable -type f | sort); do
 
@@ -63,6 +52,16 @@ for script in $(find /docker-entrypoint-init.d/ -executable -type f | sort); do
 
 done
 echo "Finished startup scripts in /docker-entrypoint-init.d"
+
+# Replace env vars from .env file in ssmtp conf file
+if [ -f "/var/www/html/.env" ]; then
+  echo >&2 "* Replace vars from .env in ssmtp configuration file"
+  tmpfile=$(mktemp)
+  source /var/www/html/.env && envsubst < /etc/ssmtp/ssmtp.conf > $tmpfile
+  mv "$tmpfile" /etc/ssmtp/ssmtp.conf
+else
+  echo >&2 "* No .env file found, not updating ssmtp conf"
+fi
 
 echo "Starting runit..."
 exec runsvdir -P /etc/service &
