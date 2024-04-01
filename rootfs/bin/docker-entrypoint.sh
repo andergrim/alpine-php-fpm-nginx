@@ -56,9 +56,12 @@ echo "Finished startup scripts in /docker-entrypoint-init.d"
 # Replace env vars from .env file in ssmtp conf file
 if [ -f "/var/www/html/.env" ]; then
   echo >&2 "* Replace vars from .env in ssmtp configuration file"
-  tmpfile=$(mktemp)
-  source /var/www/html/.env && envsubst < /etc/ssmtp/ssmtp.conf > $tmpfile
-  mv "$tmpfile" /etc/ssmtp/ssmtp.conf
+  (
+    tmpfile=$(mktemp)
+    export $(grep -v '^#' /var/www/html/.env | xargs)
+    envsubst < /etc/ssmtp/ssmtp.conf > $tmpfile
+    mv "$tmpfile" /etc/ssmtp/ssmtp.conf
+  )
 else
   echo >&2 "* No .env file found, not updating ssmtp conf"
 fi
