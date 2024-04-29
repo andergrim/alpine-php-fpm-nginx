@@ -77,6 +77,8 @@ EXPOSE 8080
 CMD [ "/bin/docker-entrypoint.sh" ]
 
 ENV client_max_body_size=2M \
+    fastcgi_read_timeout=60 \
+    send_timeout=60 \
     clear_env=no \
     allow_url_fopen=On \
     allow_url_include=Off \
