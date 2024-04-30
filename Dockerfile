@@ -30,6 +30,7 @@ RUN apk --no-cache add \
         php82-zip \
         php82-simplexml \
         php82-mbstring \
+        php82-pecl-imagick \
         php82-gd \
         nginx \
         runit \
