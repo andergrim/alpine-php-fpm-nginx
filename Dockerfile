@@ -2,7 +2,8 @@ ARG ARCH=
 FROM ${ARCH}alpine:3.19
 
 # Install packages
-RUN apk --no-cache add \
+RUN set -ex && \
+    apk --no-cache add \
         php82 \
         php82-fpm \
         php82-opcache \
@@ -71,7 +72,7 @@ RUN apk --no-cache add \
     cp pdflib/bind/php/php-${PHP_MAIN_VERSION}0-nts/php_pdflib.so $PHP_EXT_DIR && \
     echo "extension=php_pdflib" > /etc/php82/conf.d/99_php_pdflib.ini && \
     rm pdflib.tar.gz && \
-    rm -r pdflib && \
+    rm -r pdflib
 
 # Add configuration files
 COPY --chown=nobody rootfs/ /
