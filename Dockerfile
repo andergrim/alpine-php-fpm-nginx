@@ -60,7 +60,18 @@ RUN apk --no-cache add \
 # Make sure files/folders needed by the processes are accessable when they run under the nobody user
     && chown -R nobody.nobody /run \
     && chown -R nobody.nobody /var/lib/nginx \
-    && chown -R nobody.nobody /var/log/nginx
+    && chown -R nobody.nobody /var/log/nginx && \
+## PDFlib
+## https://www.pdflib.com/download/pdflib-product-family/
+    curl -fSL -o pdflib.tar.gz https://www.pdflib.com/binaries/PDFlib/1002/PDFlib-10.0.2-Alpine-Linux-x64-php.tar.gz && \
+    tar -xzf pdflib.tar.gz && \
+    mv PDFlib-* pdflib && \
+    PHP_EXT_DIR=$(php -r 'echo ini_get("extension_dir");') && \
+    PHP_MAIN_VERSION=$(php --version | grep -Eo '([0-9]{1,}\.)+[0-9]{1,}' | head -n1 | cut -d. -f1-2 | sed 's/\.//g') && \
+    cp pdflib/bind/php/php-${PHP_MAIN_VERSION}0-nts/php_pdflib.so $PHP_EXT_DIR && \
+    echo "extension=php_pdflib" > /etc/php82/conf.d/99_php_pdflib.ini && \
+    rm pdflib.tar.gz && \
+    rm -r pdflib && \
 
 # Add configuration files
 COPY --chown=nobody rootfs/ /
