@@ -48,7 +48,7 @@ RUN apk --no-cache add \
         openjdk8 \
     && git clone -q \
         --config advice.detachedHead=false \
-        --branch v3.0.6 \
+        --branch v3.3.3 \
         --depth 1 \
          https://gitlab.com/pdftk-java/pdftk \
     && gradle --no-daemon --parallel --quiet --no-build-cache \
