@@ -1,6 +1,8 @@
 ARG ARCH=
 FROM ${ARCH}alpine:3.19
 
+WORKDIR /app
+
 # Install packages
 RUN apk --no-cache add \
         php82 \
@@ -37,6 +39,27 @@ RUN apk --no-cache add \
         curl \
         python3 \
         ssmtp \
+        openjdk8-jre \
+
+# Build pdftk-java
+    && apk add --virtual .build-deps \
+        git \
+        gradle \
+        openjdk8 \
+    && git clone -q \
+        --config advice.detachedHead=false \
+        --branch v3.0.6 \
+        --depth 1 \
+         https://gitlab.com/pdftk-java/pdftk \
+    && gradle --no-daemon --parallel --quiet --no-build-cache \
+        -p pdftk shadowJar \
+    && mv pdftk/build/libs/pdftk.jar ./ \
+    && apk del .build-deps \
+    && rm -rf \
+        /root/.gradle \
+        pdftk \
+        /var/cache/apk/*
+
 # Bring in gettext so we can get `envsubst`, then throw
 # the rest away. To do this, we need to install `gettext`
 # then move `envsubst` out of the way so `gettext` can
@@ -61,9 +84,6 @@ RUN apk --no-cache add \
     && chown -R nobody.nobody /run \
     && chown -R nobody.nobody /var/lib/nginx \
     && chown -R nobody.nobody /var/log/nginx \
-    && wget -O /tmp/pdftk https://gitlab.com/api/v4/projects/5024297/packages/generic/pdftk-java/v3.3.3/pdftk \
-    && chmod +x /tmp/pdftk \
-    && mv /tmp/pdftk /usr/local/bin/
 
 
 # Add configuration files
