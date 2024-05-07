@@ -58,7 +58,7 @@ RUN apk --no-cache add \
     && rm -rf \
         /root/.gradle \
         pdftk \
-        /var/cache/apk/*
+        /var/cache/apk/* \
 
 # Bring in gettext so we can get `envsubst`, then throw
 # the rest away. To do this, we need to install `gettext`
