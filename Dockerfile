@@ -60,7 +60,9 @@ RUN apk --no-cache add \
 # Make sure files/folders needed by the processes are accessable when they run under the nobody user
     && chown -R nobody.nobody /run \
     && chown -R nobody.nobody /var/lib/nginx \
-    && chown -R nobody.nobody /var/log/nginx
+    && chown -R nobody.nobody /var/log/nginx \
+    && wget -O /usr/bin/pdftk https://gitlab.com/api/v4/projects/5024297/packages/generic/pdftk-java/v3.3.3/pdftk \
+    && chmod +x /usr/bin/pdftk
 
 # Add configuration files
 COPY --chown=nobody rootfs/ /
