@@ -1,7 +1,7 @@
 ARG ARCH=
 FROM ${ARCH}alpine:3.19
 
-WORKDIR /app
+WORKDIR /opt
 
 # Install packages
 RUN apk --no-cache add \
@@ -53,7 +53,7 @@ RUN apk --no-cache add \
          https://gitlab.com/pdftk-java/pdftk \
     && gradle --no-daemon --parallel --quiet --no-build-cache \
         -p pdftk shadowJar \
-    && mv pdftk/build/libs/pdftk.jar ./ \
+    && mv pdftk/build/libs/pdftk-all.jar ./ \
     && apk del .build-deps \
     && rm -rf \
         /root/.gradle \
