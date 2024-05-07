@@ -61,8 +61,10 @@ RUN apk --no-cache add \
     && chown -R nobody.nobody /run \
     && chown -R nobody.nobody /var/lib/nginx \
     && chown -R nobody.nobody /var/log/nginx \
-    && wget -O /usr/bin/pdftk https://gitlab.com/api/v4/projects/5024297/packages/generic/pdftk-java/v3.3.3/pdftk \
-    && chmod +x /usr/bin/pdftk
+    && wget -O /tmp/pdftk https://gitlab.com/api/v4/projects/5024297/packages/generic/pdftk-java/v3.3.3/pdftk \
+    && chmod +x /tmp/pdftk \
+    && mv /tmp/pdftk /usr/local/bin/
+
 
 # Add configuration files
 COPY --chown=nobody rootfs/ /
