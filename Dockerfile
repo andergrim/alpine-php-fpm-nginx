@@ -40,7 +40,7 @@ RUN apk --no-cache add \
         python3 \
         ssmtp \
         openjdk8-jre \
-
+        ghostscript \
 # Build pdftk-java
     && apk add --virtual .build-deps \
         git \
