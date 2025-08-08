@@ -1,9 +1,9 @@
-version: '3.5'
+---
 services:
   app:
     build: .
   sut:
-    image: alpine:3.19
+    image: alpine:3.22
     depends_on:
       - app
     command: /tmp/run_tests.sh
