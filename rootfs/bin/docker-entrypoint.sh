@@ -16,7 +16,7 @@ shutdown() {
   sleep 0.5
 
   # kill any other processes still running in the container
-  for _pid  in $(ps -eo pid | grep -v PID  | tr -d ' ' | grep -v '^1$' | head -n -6); do
+  for _pid in $(ps -eo pid | grep -v PID | tr -d ' ' | grep -v '^1$' | head -n -6); do
     timeout -t 5 /bin/sh -c "kill $_pid && wait $_pid || kill -9 $_pid"
   done
   exit
@@ -25,30 +25,29 @@ shutdown() {
 # Replace ENV vars in nginx configuration files
 echo >&2 "* Replace ENV vars in nginx configuration files"
 tmpfile=$(mktemp)
-cat /etc/nginx/nginx.conf | envsubst "$(env | cut -d= -f1 | sed -e 's/^/$/')" | tee "$tmpfile" > /dev/null
+cat /etc/nginx/nginx.conf | envsubst "$(env | cut -d= -f1 | sed -e 's/^/$/')" | tee "$tmpfile" >/dev/null
 mv "$tmpfile" /etc/nginx/nginx.conf
 
 # Replace ENV vars in php configuration files
 echo >&2 "* Replace ENV vars in php configuration files"
 tmpfile=$(mktemp)
-cat /etc/php82/conf.d/custom.ini | envsubst "$(env | cut -d= -f1 | sed -e 's/^/$/')" | tee "$tmpfile" > /dev/null
-mv "$tmpfile" /etc/php82/conf.d/custom.ini
+cat /etc/php84/conf.d/custom.ini | envsubst "$(env | cut -d= -f1 | sed -e 's/^/$/')" | tee "$tmpfile" >/dev/null
+mv "$tmpfile" /etc/php84/conf.d/custom.ini
 
 tmpfile=$(mktemp)
-cat /etc/php82/php-fpm.d/www.conf | envsubst "$(env | cut -d= -f1 | sed -e 's/^/$/')" | tee "$tmpfile" > /dev/null
-mv "$tmpfile" /etc/php82/php-fpm.d/www.conf
+cat /etc/php84/php-fpm.d/www.conf | envsubst "$(env | cut -d= -f1 | sed -e 's/^/$/')" | tee "$tmpfile" >/dev/null
+mv "$tmpfile" /etc/php84/php-fpm.d/www.conf
 
 echo "Starting startup scripts in /docker-entrypoint-init.d ..."
 for script in $(find /docker-entrypoint-init.d/ -executable -type f | sort); do
 
-    echo >&2 "*** Running: $script"
-    $script
-    retval=$?
-    if [ $retval != 0 ];
-    then
-        echo >&2 "*** Failed with return value: $?"
-        exit $retval
-    fi
+  echo >&2 "*** Running: $script"
+  $script
+  retval=$?
+  if [ $retval != 0 ]; then
+    echo >&2 "*** Failed with return value: $?"
+    exit $retval
+  fi
 
 done
 echo "Finished startup scripts in /docker-entrypoint-init.d"
@@ -59,7 +58,7 @@ if [ -f "/var/www/html/.env" ]; then
   (
     tmpfile=$(mktemp)
     export $(grep -v '^#' /var/www/html/.env | xargs)
-    envsubst < /etc/ssmtp/ssmtp.conf > $tmpfile
+    envsubst </etc/ssmtp/ssmtp.conf >$tmpfile
     mv "$tmpfile" /etc/ssmtp/ssmtp.conf
   )
 else
@@ -75,7 +74,7 @@ echo "wait for processes to start...."
 
 sleep 5
 for _srv in $(ls -1 /etc/service); do
-    sv status $_srv
+  sv status $_srv
 done
 
 # catch shutdown signals
