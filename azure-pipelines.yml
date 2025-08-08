@@ -25,18 +25,21 @@ steps:
   - script: |
       set -euo pipefail
 
-      REPO="$BUILD_REPOSITORY_NAME"                  # e.g. owner/repo
+      # Docker Hub repository path (namespace/image). Allow override via variable
+      REPO="${DOCKERHUB_REPOSITORY:-$BUILD_REPOSITORY_NAME}"  # default: owner/repo
       REF="$BUILD_SOURCEBRANCH"                      # e.g. refs/heads/master or refs/tags/v1.2.3
       VERSION="${REF#refs/*/}"                       # strip refs/*/
       VERSION_SAFE="$(echo "$VERSION" | sed 's/\//-/g')"
 
-      TAGS="${REPO}:${VERSION_SAFE}"
+      # Docker@2 expects tag names only (no repository prefix)
+      TAGS="${VERSION_SAFE}"
       if [[ "$REF" == refs/tags/* ]]; then
-        TAGS="$TAGS,${REPO}:latest"
+        TAGS="$TAGS,latest"
       elif [[ "$VERSION_SAFE" == "master" ]]; then
-        TAGS="$TAGS,${REPO}:beta"
+        TAGS="$TAGS,beta"
       fi
 
+      echo "Computed repository: $REPO"
       echo "Computed tags: $TAGS"
 
       # Expose as pipeline variables for later steps
@@ -63,8 +66,8 @@ steps:
 
   - script: |
       set -euxo pipefail
-      docker compose version || docker compose version
-      docker compose --file docker-compose.test.yml up --exit-code-from sut --timeout 10 --build
+      docker-compose version || docker compose version
+      docker-compose --file docker-compose.test.yml up --exit-code-from sut --timeout 10 --build
     displayName: Run tests via docker-compose
 
   # Build and push to Docker Hub (skipped for PRs)
