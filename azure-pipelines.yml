@@ -1,0 +1,126 @@
+trigger:
+  branches:
+    include:
+      - '*'
+  tags:
+    include:
+      - '*'
+
+pr:
+  branches:
+    include:
+      - '*'
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  # Match GHA default platform; no QEMU needed
+  DOCKER_PLATFORMS: linux/amd64
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+
+  - script: |
+      set -euo pipefail
+
+      REPO="$BUILD_REPOSITORY_NAME"                  # e.g. owner/repo
+      REF="$BUILD_SOURCEBRANCH"                      # e.g. refs/heads/master or refs/tags/v1.2.3
+      VERSION="${REF#refs/*/}"                       # strip refs/*/
+      VERSION_SAFE="$(echo "$VERSION" | sed 's/\//-/g')"
+
+      TAGS="${REPO}:${VERSION_SAFE}"
+      if [[ "$REF" == refs/tags/* ]]; then
+        TAGS="$TAGS,${REPO}:latest"
+      elif [[ "$VERSION_SAFE" == "master" ]]; then
+        TAGS="$TAGS,${REPO}:beta"
+      fi
+
+      GHCR_TAGS="${REPO}:${VERSION_SAFE}"
+      if [[ "$REF" == refs/tags/* ]]; then
+        GHCR_TAGS="$GHCR_TAGS,${REPO}:latest"
+      elif [[ "$VERSION_SAFE" == "master" ]]; then
+        GHCR_TAGS="$GHCR_TAGS,${REPO}:beta"
+      fi
+
+      echo "Computed tags: $TAGS"
+      echo "Computed ghcr tags: $GHCR_TAGS"
+
+      # Expose as pipeline variables for later steps
+      echo "##vso[task.setvariable variable=repo]$REPO"
+      echo "##vso[task.setvariable variable=platforms]$DOCKER_PLATFORMS"
+      echo "##vso[task.setvariable variable=tags]$TAGS"
+      echo "##vso[task.setvariable variable=ghcr_tags]$GHCR_TAGS"
+      # Newline-delimited versions for Docker@2
+      echo "##vso[task.setvariable variable=tags_nl]$(echo "$TAGS" | tr ',' '\n')"
+      echo "##vso[task.setvariable variable=ghcr_tags_nl]$(echo "$GHCR_TAGS" | tr ',' '\n')"
+    displayName: Prepare tags and variables
+
+  - script: |
+      set -euxo pipefail
+      docker version
+      docker buildx version || true
+      # Ensure a builder exists and is active
+      docker buildx create --use --name az-builder || docker buildx use az-builder
+    displayName: Set up Docker Buildx
+
+  - script: |
+      set -euxo pipefail
+      # Debug build similar to GHA
+      docker buildx build --platform "$(platforms)" --load .
+    displayName: Debug build (no push)
+
+  - script: |
+      set -euxo pipefail
+      docker-compose version || docker compose version
+      docker-compose --file docker-compose.test.yml up --exit-code-from sut --timeout 10 --build
+    displayName: Run tests via docker-compose
+
+  # Build and push to Docker Hub (skipped for PRs)
+  - task: Docker@2
+    displayName: Build and push (Docker Hub)
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+    inputs:
+      command: buildAndPush
+      repository: $(repo)
+      containerRegistry: dockerhub
+      Dockerfile: '**/Dockerfile'
+      buildContext: '$(Build.SourcesDirectory)'
+      arguments: --platform $(platforms)
+      tags: |
+        $(tags_nl)
+
+  # Build and push to GitHub Container Registry (skipped for PRs)
+  - task: Docker@2
+    displayName: Build and push (GHCR)
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+    inputs:
+      command: buildAndPush
+      repository: $(repo)
+      containerRegistry: ghcr
+      Dockerfile: '**/Dockerfile'
+      buildContext: '$(Build.SourcesDirectory)'
+      arguments: --platform $(platforms)
+      tags: |
+        $(ghcr_tags_nl)
+
+  # Optional: Update Docker Hub description on tagged releases
+  # Requires: service connection or env vars with Docker Hub creds. This example
+  # uses env vars DOCKERHUB_USERNAME and DOCKERHUB_PASSWORD defined as secrets in the pipeline.
+  - script: |
+      set -euo pipefail
+      REPO="$(repo)"
+      SHORT_DESCRIPTION="${DOCKERHUB_SHORT_DESCRIPTION:-}"
+      if [[ -z "${SHORT_DESCRIPTION}" ]]; then
+        echo "No DOCKERHUB_SHORT_DESCRIPTION provided; skipping."
+        exit 0
+      fi
+      docker run --rm \
+        -e DOCKERHUB_USERNAME="$(DOCKERHUB_USERNAME)" \
+        -e DOCKERHUB_PASSWORD="$(DOCKERHUB_PASSWORD)" \
+        -e DOCKERHUB_REPOSITORY="$REPO" \
+        -e SHORT_DESCRIPTION="$SHORT_DESCRIPTION" \
+        peter-evans/dockerhub-description:3
+    displayName: Update Docker Hub description (tags only)
+    condition: and(succeeded(), startsWith(variables['Build.SourceBranch'], 'refs/tags/'))
