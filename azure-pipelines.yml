@@ -26,7 +26,7 @@ steps:
       set -euo pipefail
 
       # Docker Hub repository path (namespace/image). Allow override via variable
-      REPO="${DOCKERHUB_REPOSITORY:-$BUILD_REPOSITORY_NAME}"  # default: owner/repo
+      REPO="andergrim/${BUILD_REPOSITORY_NAME}"  # default: owner/repo
       REF="$BUILD_SOURCEBRANCH"                      # e.g. refs/heads/master or refs/tags/v1.2.3
       VERSION="${REF#refs/*/}"                       # strip refs/*/
       VERSION_SAFE="$(echo "$VERSION" | sed 's/\//-/g')"
