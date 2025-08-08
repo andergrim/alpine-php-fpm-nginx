@@ -66,9 +66,9 @@ steps:
 
   - script: |
       set -euxo pipefail
-      docker-compose version || docker compose version
-      docker-compose --file docker-compose.test.yml up --exit-code-from sut --timeout 10 --build
-    displayName: Run tests via docker-compose
+      docker compose version || docker compose version
+      docker compose --file docker-compose.test.yml up --exit-code-from sut --timeout 10 --build
+    displayName: Run tests via docker compose
 
   # Build and push to Docker Hub (skipped for PRs)
   - task: Docker@2
