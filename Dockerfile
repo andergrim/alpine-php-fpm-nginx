@@ -83,7 +83,7 @@ RUN apk --no-cache add \
   && chown -R nobody:nobody /run \
   && chown -R nobody:nobody /var/lib/nginx \
   && chown -R nobody:nobody /var/log/nginx \
-  && ln -s /usr/bin/php /usr/bin/php84
+  && ln -s /usr/bin/php84 /usr/bin/php
 
 
 # Add configuration files
